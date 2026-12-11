@@ -86,6 +86,8 @@ docker compose up -d
 
 Open `http://your-server:8080` - the **Setup Wizard** will guide you through the configuration. Configuration and data are kept in Docker volumes, so updates (`git pull && docker compose up -d --build`) keep your settings.
 
+Behind a reverse proxy with HTTPS (Synology Web Station, nginx, Caddy): publish the port on localhost only (`MINIDASH_PORT=127.0.0.1:8080` in `.env` next to `docker-compose.yml`) and let the proxy send `X-Real-IP` and `X-Forwarded-Proto` - see [docs/INSTALL.md](docs/INSTALL.md#behind-a-reverse-proxy-https-on-your-own-hostname).
+
 ### Other installation methods
 
 See [docs/INSTALL.md](docs/INSTALL.md) for:

@@ -8,6 +8,16 @@ RedirectMatch 403 (^|/)\.(?!well-known(/|$))
 # Kod pomocniczy, migracje, testy i pliki wdrożeniowe - nic tu nie jest stroną.
 RedirectMatch 403 ^/(includes|migrations|tests|docker|docs)(/|$)
 
+# Dane i logi aplikacji (config.json, minidash.db, known_macs.json, login_history.json,
+# numery telefonów bramki SMS). data/.htaccess jest poza repozytorium (data/ to dane
+# uruchomieniowe), więc ochrona musi być tutaj. Wyjątek: awatary (zdjęcia w panelu).
+# (^|/) zamiast ^/ - działa też przy instalacji w podkatalogu (np. /minidash/data/).
+RedirectMatch 403 (^|/)logs(/|$)
+RedirectMatch 403 (^|/)data/(?!avatars/[^/]+\.(jpe?g|png|gif|webp)$)
+
+# Biblioteki i skrypty CLI - nie są stronami (z adresu dawały 200 z pustą treścią).
+RedirectMatch 403 (^|/)(config|functions|db|crypto|cron_triggers|sms_powitania|migrate_json)\.php$
+
 <FilesMatch "\.(sql|sh|bak|log|example|md)$">
     <IfModule mod_authz_core.c>
         Require all denied

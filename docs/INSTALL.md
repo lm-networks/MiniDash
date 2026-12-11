@@ -131,6 +131,36 @@ The **Setup Wizard** will guide you through the configuration — fill in your U
 - Container includes `bash` and `mc` (Midnight Commander) for terminal access
 - If you copy the project from a Windows PC, that's fine - the image fixes Windows line endings in the start script
 
+### Behind a reverse proxy (HTTPS on your own hostname)
+
+Works for both Docker options above (e.g. Synology Web Station: Container Manager -> Project -> *Set up web portal via Web Station*, the DSM reverse proxy, nginx, Caddy).
+
+1. Publish the container port on localhost only - create `.env` next to `docker-compose.yml` and recreate the container:
+
+   ```bash
+   echo "MINIDASH_PORT=127.0.0.1:8080" > .env
+   docker compose up -d
+   ```
+
+2. Point the proxy at `http://127.0.0.1:8080` and make it send two headers (Web Station and the DSM reverse proxy send both by default):
+   - `X-Real-IP` - the client address, used in the login history, the session list (*Personal -> Account security*) and the "new IP" login alert,
+   - `X-Forwarded-Proto` - `https`, so the session and "Remember me" cookies get the `Secure` flag.
+
+   nginx example:
+
+   ```nginx
+   location / {
+       proxy_pass http://127.0.0.1:8080;
+       proxy_set_header Host $host;
+       proxy_set_header X-Real-IP $remote_addr;
+       proxy_set_header X-Forwarded-Proto $scheme;
+   }
+   ```
+
+The container trusts `X-Real-IP` only from `127.0.0.1` and Docker networks (`172.16.0.0/12`). A proxy on the same host reaches the container through the Docker gateway, so this works out of the box. Keep the port on `127.0.0.1`: if it is also published on the LAN, a client may reach the container through the same gateway and set its own `X-Real-IP` (it only changes the address shown in the login history and the session list).
+
+Check after logging in: *Personal -> Account security* shows your real address (not `172.x.x.x`), and the browser shows the session and `remember_me` cookies as *Secure*.
+
 ---
 
 ## Option 3: Synology NAS (Web Station — manual)
@@ -179,11 +209,12 @@ DSM's reverse proxy matches on hostname and port only (no paths like `/minidash`
 3. Assign a certificate for `unifi.yourdomain.com` in **Control Panel > Security > Certificate**
 
 > **Security check (required after install).** MiniDash ships a root `.htaccess` that blocks
-> `.env` (UniFi API key, admin password), `.git/` and `data/.encryption_key`. Apache honours it only
+> `.env` (UniFi API key, admin password), `.git/`, `data/` (configuration, SQLite database - avatars
+> excepted), `logs/` and the PHP libraries (`config.php`, `functions.php`...). Apache honours it only
 > with `AllowOverride All`. Verify from outside your network - every line must print `403`:
 >
 > ```bash
-> for p in .env .git/config data/.env data/.encryption_key data/config.json; do
+> for p in .env .git/config data/.env data/.encryption_key data/config.json data/minidash.db logs/php_errors.log; do
 >   curl -s -o /dev/null -w "$p %{http_code}\n" https://unifi.yourdomain.com/$p
 > done
 > ```
@@ -374,11 +405,12 @@ Create `/etc/apache2/sites-available/minidash.conf`:
 ```
 
 > **Security check (required after install).** MiniDash ships a root `.htaccess` that blocks
-> `.env` (UniFi API key, admin password), `.git/` and `data/.encryption_key`. Apache honours it only
+> `.env` (UniFi API key, admin password), `.git/`, `data/` (configuration, SQLite database - avatars
+> excepted), `logs/` and the PHP libraries (`config.php`, `functions.php`...). Apache honours it only
 > with `AllowOverride All`. Verify from outside your network - every line must print `403`:
 >
 > ```bash
-> for p in .env .git/config data/.env data/.encryption_key data/config.json; do
+> for p in .env .git/config data/.env data/.encryption_key data/config.json data/minidash.db logs/php_errors.log; do
 >   curl -s -o /dev/null -w "$p %{http_code}\n" https://unifi.yourdomain.com/$p
 > done
 > ```

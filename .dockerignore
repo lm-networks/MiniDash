@@ -7,18 +7,10 @@
 _old/
 KOPIA/
 node_modules/
-data/minidash.db
-data/.env
-data/.installed
-data/.encryption_key
-data/config.json
-data/known_macs.json
-data/last_ips_event_id.txt
-data/last_vpn_event_id.txt
-data/last_speeds.json
-data/cache_*
-data/geoip_cache.json
-data/avatars/*
+# data/ to wolumen z konfiguracja, baza i numerami telefonow (SMS) - nic z kopii roboczej
+# nie moze trafic do obrazu (budowanie z katalogu z danymi zamiast z git archive)
+data/*
+!data/.gitkeep
 logs/*
 docs/
 *.md
