@@ -1,5 +1,22 @@
 # MiniDash — Release Notes
 
+## v2.9.2 (2026-12-11)
+
+MiniDash w Dockerze za reverse proxy z HTTPS (np. Synology Web Station): prawdziwy adres klienta i ciasteczka z flagą `Secure`. Mocniejsza ochrona danych przy instalacji w Web Station/Apache.
+
+### Docker za reverse proxy
+- Prawdziwy adres klienta w historii logowań, rejestrze sesji („Bezpieczeństwo konta”) i alercie „nowe IP”. Wcześniej za proxy każde wejście miało adres bramy sieci Dockera (`172.x.x.x`). nginx w kontenerze bierze adres z nagłówka `X-Real-IP`, ale tylko od `127.0.0.1` i sieci Dockera (`172.16.0.0/12`)
+- Ciasteczka sesji i „Pamiętaj mnie” z flagą `Secure`, gdy proxy wysyła `X-Forwarded-Proto: https` (kontener dostaje zwykłe HTTP, więc PHP nie widział HTTPS)
+- Instrukcja: port tylko na `127.0.0.1` (`MINIDASH_PORT=127.0.0.1:8080` w `.env` obok compose), nagłówki proxy, przykład nginx (`docs/INSTALL.md`, `README.md`)
+
+### Bezpieczeństwo
+- Apache/Web Station: główny `.htaccess` blokuje `data/` (poza awatarami) i `logs/`. `data/.htaccess` jest poza repozytorium, więc w instalacjach z GitHuba `data/config.json`, `minidash.db`, `known_macs.json` i `login_history.json` dało się pobrać z sieci
+- Biblioteki i skrypty CLI (`config.php`, `functions.php`, `db.php`, `crypto.php`, `sms_powitania.php`, `migrate_json.php`, `cron_triggers.php`) z adresu dają 403 (Apache i nginx w kontenerze) zamiast 200 z pustą treścią
+- nginx w kontenerze: wszystkie ukryte pliki i katalogi (`/.`) zamiast samych `.env` i `.git`
+- `.dockerignore`: cały `data/` poza obrazem (wcześniej lista plików - np. `data/sms_powitania.json` z numerami telefonów trafiłby do obrazu przy budowaniu z kopii roboczej)
+
+---
+
 ## v2.9.1 (2026-10-20)
 
 Poprawki po pierwszych instalacjach 2.9.0: przełączanie kontroli dostępu i reguł firewalla na UniFi Network 11, sekrety w `config.json` zawsze szyfrowane, jasna instrukcja, skąd wziąć klucz API, oraz wersja z hashem i log zmian w Dockerze.
